@@ -1,115 +1,81 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import type { User } from "@supabase/supabase-js"
+import { createSupabaseBrowserClient } from "@/lib/supabase/client"
+import { getSupabaseConfigStatus } from "@/lib/supabase/config"
 
-interface User {
-  id: string
-  username: string
-  firstName: string
-  lastName: string
-  email?: string
-}
-
-interface AuthContextType {
+interface AuthContextValue {
   user: User | null
-  login: (username: string, password: string) => Promise<boolean>
-  register: (username: string, password: string, firstName: string, lastName: string) => Promise<boolean>
-  logout: () => void
   isLoading: boolean
+  configured: boolean
+  configurationMessage: string
+  signIn: (email: string, password: string) => Promise<void>
+  signOut: () => Promise<void>
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const configStatus = getSupabaseConfigStatus()
+  const configured = configStatus.configured
+  const client = useMemo(() => configured ? createSupabaseBrowserClient() : null, [configured])
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
-  // LocalStorage'dan kullanıcı bilgilerini yükle
   useEffect(() => {
-    const savedUser = localStorage.getItem("crm_user")
-    if (savedUser) {
-      setUser(JSON.parse(savedUser))
+    if (!client) {
+      setUser(null)
+      setIsLoading(false)
+      return
     }
-    setIsLoading(false)
-  }, [])
 
-  const register = async (
-    username: string,
-    password: string,
-    firstName: string,
-    lastName: string,
-  ): Promise<boolean> => {
-    try {
-      // Mevcut kullanıcıları kontrol et
-      const existingUsers = JSON.parse(localStorage.getItem("crm_users") || "[]")
+    let active = true
+    void client.auth.getUser().then(({ data, error }) => {
+      if (!active) return
+      setUser(error ? null : data.user)
+      setIsLoading(false)
+    })
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      if (!active) return
+      setUser(session?.user ?? null)
+      setIsLoading(false)
+    })
 
-      // Kullanıcı adı zaten var mı kontrol et
-      if (existingUsers.find((u: any) => u.username === username)) {
-        return false // Kullanıcı adı zaten mevcut
-      }
-
-      // Yeni kullanıcı oluştur
-      const newUser: User = {
-        id: Date.now().toString(),
-        username,
-        firstName,
-        lastName,
-      }
-
-      // Kullanıcı bilgilerini kaydet
-      const userWithPassword = { ...newUser, password }
-      existingUsers.push(userWithPassword)
-      localStorage.setItem("crm_users", JSON.stringify(existingUsers))
-
-      // Kullanıcıyı giriş yap
-      setUser(newUser)
-      localStorage.setItem("crm_user", JSON.stringify(newUser))
-
-      return true
-    } catch (error) {
-      console.error("Registration error:", error)
-      return false
+    return () => {
+      active = false
+      subscription.unsubscribe()
     }
-  }
+  }, [client])
 
-  const login = async (username: string, password: string): Promise<boolean> => {
-    try {
-      const existingUsers = JSON.parse(localStorage.getItem("crm_users") || "[]")
-      const foundUser = existingUsers.find((u: any) => u.username === username && u.password === password)
+  const signIn = useCallback(async (email: string, password: string) => {
+    if (!client) throw new Error(configStatus.message)
+    const { data, error } = await client.auth.signInWithPassword({ email, password })
+    if (error) throw new Error(error.message)
+    setUser(data.user)
+  }, [client, configStatus.message])
 
-      if (foundUser) {
-        const userWithoutPassword = {
-          id: foundUser.id,
-          username: foundUser.username,
-          firstName: foundUser.firstName,
-          lastName: foundUser.lastName,
-        }
-        setUser(userWithoutPassword)
-        localStorage.setItem("crm_user", JSON.stringify(userWithoutPassword))
-        return true
-      }
-
-      return false
-    } catch (error) {
-      console.error("Login error:", error)
-      return false
-    }
-  }
-
-  const logout = () => {
+  const signOut = useCallback(async () => {
+    if (!client) return
+    const { error } = await client.auth.signOut()
+    if (error) throw new Error(error.message)
     setUser(null)
-    localStorage.removeItem("crm_user")
-  }
+  }, [client])
 
-  return <AuthContext.Provider value={{ user, login, register, logout, isLoading }}>{children}</AuthContext.Provider>
+  const value = useMemo<AuthContextValue>(() => ({
+    user,
+    isLoading,
+    configured,
+    configurationMessage: configStatus.message,
+    signIn,
+    signOut,
+  }), [user, isLoading, configured, configStatus.message, signIn, signOut])
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider")
-  }
-  return context
+export function useAuth(): AuthContextValue {
+  const value = useContext(AuthContext)
+  if (!value) throw new Error("useAuth must be used within an AuthProvider")
+  return value
 }
-
-export type { User }

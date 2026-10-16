@@ -33,20 +33,17 @@ export default function ApplicationsPage() {
     position: "",
     jobDescription: "",
     applicationDate: "",
-    status: "Beklemede" as const,
+    status: "Beklemede" as Application["status"],
     notes: "",
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-
-    if (editingApplication) {
-      updateApplication(editingApplication.id, formData)
-    } else {
-      addApplication(formData)
-    }
-
-    resetForm()
+    try {
+      if (editingApplication) await updateApplication(editingApplication.id, formData)
+      else await addApplication(formData)
+      resetForm()
+    } catch { /* The shared cloud-error banner explains the failure. */ }
   }
 
   const resetForm = () => {
@@ -75,8 +72,9 @@ export default function ApplicationsPage() {
     setIsDialogOpen(true)
   }
 
-  const handleDelete = (id: number) => {
-    deleteApplication(id)
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Bu başvuru kaydını kalıcı olarak silmek istiyor musun?")) return
+    try { await deleteApplication(id) } catch { /* The shared cloud-error banner explains the failure. */ }
   }
 
   const getStatusBadge = (status: string) => {

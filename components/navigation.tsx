@@ -1,96 +1,59 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { cn } from "@/lib/utils"
-import { Briefcase, Users, Rocket, GraduationCap, Home, LogOut, User } from "lucide-react"
-import { useAuth } from "@/contexts/auth-context"
+import { usePathname, useRouter } from "next/navigation"
+import { useState } from "react"
+import { BookOpen, BriefcaseBusiness, CalendarRange, FolderKanban, Home, LogOut, NotebookPen, UsersRound, Waypoints } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { useAuth } from "@/contexts/auth-context"
+import { cn } from "@/lib/utils"
 
 const navigation = [
-  { name: "Dashboard", href: "/", icon: Home },
-  { name: "İş Başvuruları", href: "/applications", icon: Briefcase },
-  { name: "Topluluk Görevleri", href: "/community-tasks", icon: Users },
-  { name: "Bireysel Projeler", href: "/projects", icon: Rocket },
-  { name: "Okul Bilgileri", href: "/school", icon: GraduationCap },
+  { name: "Genel bakış", href: "/", icon: Home },
+  { name: "Planlar", href: "/plans", icon: CalendarRange },
+  { name: "Günlük", href: "/journal", icon: NotebookPen },
+  { name: "Başvurular", href: "/applications", icon: BriefcaseBusiness },
+  { name: "Topluluk", href: "/community-tasks", icon: UsersRound },
+  { name: "Projeler", href: "/projects", icon: FolderKanban },
+  { name: "Okul", href: "/school", icon: BookOpen },
 ]
 
 export function Navigation() {
   const pathname = usePathname()
-  const { user, logout } = useAuth()
+  const router = useRouter()
+  const { signOut } = useAuth()
+  const [signOutError, setSignOutError] = useState("")
 
-  if (!user) {
-    return null
+  const handleSignOut = async () => {
+    setSignOutError("")
+    try {
+      await signOut()
+      router.replace("/login")
+    } catch (cause) {
+      setSignOutError(cause instanceof Error ? cause.message : "Oturum kapatılamadı.")
+    }
   }
 
   return (
-    <nav className="bg-white shadow-sm border-b border-gray-200">
-      <div className="container mx-auto px-6">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex items-center">
-            <Link href="/" className="text-xl font-bold text-gray-900">
-              Kişisel CRM
+    <header className="crm-header">
+      <div className="crm-header-inner">
+        <Link href="/" className="crm-wordmark" aria-label="Kişisel CRM genel bakış">
+          <span className="crm-brand-mark"><Waypoints size={21} strokeWidth={1.8} /></span>
+          <span className="crm-wordmark-text"><strong>Kişisel CRM</strong><small>program · çalışma · yaşam</small></span>
+        </Link>
+        <nav className="crm-nav-links" aria-label="Ana gezinme">
+          {navigation.map((item) => {
+            const Icon = item.icon
+            const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`))
+            return <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={cn("crm-nav-link", active && "active")}>
+              <Icon size={16} strokeWidth={1.8} />
+              <span>{item.name}</span>
             </Link>
-          </div>
-
-          <div className="hidden md:block">
-            <div className="ml-10 flex items-baseline space-x-4">
-              {navigation.map((item) => {
-                const Icon = item.icon
-                return (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    className={cn(
-                      "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200",
-                      pathname === item.href
-                        ? "bg-blue-100 text-blue-700 border border-blue-200"
-                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-100",
-                    )}
-                  >
-                    <Icon className="h-4 w-4" />
-                    {item.name}
-                  </Link>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center gap-2 hover:bg-gray-100 text-gray-900">
-                  <User className="h-4 w-4" />
-                  <span className="hidden sm:inline font-medium">
-                    {user.firstName} {user.lastName}
-                  </span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-white border-gray-200">
-                <DropdownMenuLabel className="text-gray-900">Hesabım</DropdownMenuLabel>
-                <DropdownMenuSeparator className="bg-gray-200" />
-                <DropdownMenuItem className="text-gray-600">
-                  <User className="mr-2 h-4 w-4" />
-                  <span>@{user.username}</span>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-gray-200" />
-                <DropdownMenuItem onClick={logout} className="text-red-600 hover:bg-red-50">
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Çıkış Yap</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
+          })}
+        </nav>
+        <div className="crm-account-tools"><span className="crm-private-tag"><span className="crm-local-dot" />Özel alan</span><Button type="button" variant="ghost" size="sm" onClick={handleSignOut} aria-label="Oturumu kapat"><LogOut size={16} /><span className="crm-signout-label">Çıkış</span></Button></div>
       </div>
-    </nav>
+      {signOutError && <p className="crm-nav-error" role="alert">{signOutError}</p>}
+    </header>
   )
 }

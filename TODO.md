@@ -33,7 +33,7 @@
 
 ## Handoff / not performed
 
-- [ ] Commit and push the verified changes to `feature/unified-crm-planning` for review. Do not merge, deploy, or alter `main`.
+- [x] Commit and push the verified changes to `feature/unified-crm-planning` for review (implementation commit `e5a86f0`; tracker update follows). Do not merge, deploy, or alter `main`.
 - [ ] Only after separate user direction: connect Supabase, apply the migration, provision an account, configure hosted public environment values, and test live Auth/RLS/CRUD.
 - [ ] Only after separate user approval: migrate legacy browser records into Supabase.
 - [ ] Later product stage: participant imports, mentor/mentee pairs, session logs, surveys, reminder scheduling/email delivery, data-quality alerts, impact formulas, cohort comparisons, and report exports. Reminder policy/history tables are prepared only; this branch does not send email.

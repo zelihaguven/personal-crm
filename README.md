@@ -1,3 +1,5 @@
+> **This project moved to [business-ops-tools/personal-crm](https://github.com/zelihaguven/business-ops-tools/tree/main/personal-crm).** This repository is archived and read-only. New work happens in the new location, which keeps the full commit history.
+
 # Kişisel CRM — planning, records, and a private journal
 
 A Turkish-language personal workspace for job applications, community work, school dates, personal projects, cohort programmes, internships, thesis work, and private journal entries. The unified dashboard summarizes plans, CRM records, upcoming dates, and recent notes.

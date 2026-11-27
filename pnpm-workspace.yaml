@@ -1,0 +1,3 @@
+allowBuilds:
+  next: false
+  sharp: false

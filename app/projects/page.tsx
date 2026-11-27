@@ -23,7 +23,7 @@ import { Plus, Edit, Trash2 } from "lucide-react"
 import { useData } from "@/contexts/data-context"
 
 interface Project {
-  id: number
+  id: string
   projectName: string
   subject: string
   postDescription: string
@@ -45,19 +45,16 @@ export default function ProjectsPage() {
     blogTitle: "",
     blogSubject: "",
     shareDate: "",
-    designStatus: "Yapılmadı" as const,
+    designStatus: "Yapılmadı" as Project["designStatus"],
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-
-    if (editingProject) {
-      updateProject(editingProject.id, formData)
-    } else {
-      addProject(formData)
-    }
-
-    resetForm()
+    try {
+      if (editingProject) await updateProject(editingProject.id, formData)
+      else await addProject(formData)
+      resetForm()
+    } catch { /* The shared cloud-error banner explains the failure. */ }
   }
 
   const resetForm = () => {
@@ -88,8 +85,9 @@ export default function ProjectsPage() {
     setIsDialogOpen(true)
   }
 
-  const handleDelete = (id: number) => {
-    deleteProject(id)
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Bu proje kaydını kalıcı olarak silmek istiyor musun?")) return
+    try { await deleteProject(id) } catch { /* The shared cloud-error banner explains the failure. */ }
   }
 
   const getStatusBadge = (status: string) => {

@@ -1,116 +1,75 @@
 "use client"
 
-import type React from "react"
-
-import { useState } from "react"
+import { useEffect, useState, type FormEvent } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ArrowDownToLine, LockKeyhole, Waypoints } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useAuth } from "@/contexts/auth-context"
-import Link from "next/link"
-import { LogIn } from "lucide-react"
+import { downloadLegacyLocalBackup } from "@/lib/storage/workspace"
 
 export default function LoginPage() {
-  const [formData, setFormData] = useState({
-    username: "",
-    password: "",
-  })
-  const [error, setError] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
-
-  const { login } = useAuth()
   const router = useRouter()
+  const { user, isLoading, configured, configurationMessage, signIn } = useAuth()
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [error, setError] = useState("")
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  useEffect(() => {
+    if (configured && !isLoading && user) router.replace("/")
+  }, [configured, isLoading, user, router])
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     setError("")
-    setIsLoading(true)
-
+    setSubmitting(true)
     try {
-      const success = await login(formData.username, formData.password)
-
-      if (success) {
-        router.push("/")
-      } else {
-        setError("Kullanıcı adı veya şifre hatalı!")
-      }
-    } catch (error) {
-      setError("Giriş yapılırken bir hata oluştu!")
+      await signIn(email.trim(), password)
+      router.replace("/")
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Giriş yapılamadı. Bilgilerini kontrol et.")
     } finally {
-      setIsLoading(false)
+      setSubmitting(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <Card className="w-full max-w-md card-shadow bg-white border-gray-200">
-        <CardHeader className="text-center">
-          <div className="mx-auto w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mb-4">
-            <LogIn className="h-6 w-6 text-blue-600" />
-          </div>
-          <CardTitle className="text-2xl font-semibold text-gray-900">Giriş Yap</CardTitle>
-          <CardDescription className="text-gray-600">Kişisel CRM sisteminize giriş yapın</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {error && (
-              <Alert variant="destructive" className="border-red-200 bg-red-50">
-                <AlertDescription className="text-red-600">{error}</AlertDescription>
-              </Alert>
-            )}
+    <main className="crm-login-page">
+      <section className="crm-login-panel">
+        <Link href="/login" className="crm-wordmark crm-login-wordmark" aria-label="Kişisel CRM">
+          <span className="crm-brand-mark"><Waypoints size={22} strokeWidth={1.8} /></span>
+          <span className="crm-wordmark-text"><strong>Kişisel CRM</strong><small>program · çalışma · yaşam</small></span>
+        </Link>
 
-            <div>
-              <Label htmlFor="username" className="text-gray-900 font-medium">
-                Kullanıcı Adı
-              </Label>
-              <Input
-                id="username"
-                type="text"
-                value={formData.username}
-                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                required
-                disabled={isLoading}
-                className="border-gray-200 focus:border-blue-600 focus:ring-blue-600"
-              />
+        {!configured ? (
+          <div className="crm-setup-notice" role="status">
+            <LockKeyhole size={22} />
+            <div><span className="crm-eyebrow">HESAP BAĞLANTISI BEKLENİYOR</span><h1>Özel günlüğün için Supabase’i bağla.</h1><p>{configurationMessage}</p>
+              <ol><li>Supabase’te ücretsiz bir proje seç.</li><li><code>supabase/migrations/0001_unified_crm.sql</code> dosyasını uygula.</li><li><code>.env.local</code> içine proje URL’si ve publishable key ekle.</li><li>İlk hesabı Supabase Auth → Users bölümünden oluştur.</li></ol>
+              <p className="crm-setup-boundary">Eski tarayıcı kayıtları buluta aktarılmaz. Hiçbir veri bu ekrandan gönderilmez.</p>
+              <div className="crm-login-actions"><Button type="button" variant="secondary" onClick={downloadLegacyLocalBackup}><ArrowDownToLine size={16} className="mr-2" />Eski yerel kayıtları indir</Button><a href="https://supabase.com/pricing" target="_blank" rel="noreferrer">Ücretsiz plan bilgisi</a></div>
             </div>
-
-            <div>
-              <Label htmlFor="password" className="text-gray-900 font-medium">
-                Şifre
-              </Label>
-              <Input
-                id="password"
-                type="password"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                required
-                disabled={isLoading}
-                className="border-gray-200 focus:border-blue-600 focus:ring-blue-600"
-              />
-            </div>
-
-            <Button
-              type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium"
-              disabled={isLoading}
-            >
-              {isLoading ? "Giriş yapılıyor..." : "Giriş Yap"}
-            </Button>
-          </form>
-
-          <div className="mt-6 text-center">
-            <p className="text-sm text-gray-600">
-              Hesabınız yok mu?{" "}
-              <Link href="/register" className="text-blue-600 hover:underline font-medium">
-                Kayıt Ol
-              </Link>
-            </p>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        ) : (
+          <>
+            <span className="crm-eyebrow">ÖZEL ÇALIŞMA ALANI</span>
+            <h1 className="crm-display-title">Kaldığın yerden devam et.</h1>
+            <p className="crm-lede">Planların, CRM kayıtların ve günlük notların yalnızca hesabında görünür.</p>
+            <form onSubmit={submit} className="crm-login-form">
+              <div className="space-y-2"><Label htmlFor="login-email">E-posta</Label><Input id="login-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required /></div>
+              <div className="space-y-2"><Label htmlFor="login-password">Şifre</Label><Input id="login-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></div>
+              {error && <p className="crm-form-error" role="alert">{error}</p>}
+              <Button type="submit" className="w-full" disabled={submitting}>{submitting ? "Giriş yapılıyor…" : "Giriş yap"}</Button>
+            </form>
+            <p className="crm-login-footnote">Yeni hesapları uygulama içinden açmıyoruz. İlk hesabı Supabase Auth panelinden ekleyebilirsin.</p>
+            <Button type="button" variant="ghost" size="sm" onClick={downloadLegacyLocalBackup}><ArrowDownToLine size={15} className="mr-2" />Eski tarayıcı verisini indir</Button>
+          </>
+        )}
+        <footer className="crm-login-footer"><span>Supabase Free hedeflenir; ücretli yükseltme otomatik yapılmaz.</span><a href="https://supabase.com/docs/guides/platform/billing-on-supabase" target="_blank" rel="noreferrer">Ücretsiz plan sınırları</a></footer>
+      </section>
+    </main>
   )
 }

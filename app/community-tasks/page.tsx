@@ -21,7 +21,7 @@ import {
 import { Plus, Edit, Trash2 } from "lucide-react"
 
 interface CommunityTask {
-  id: number
+  id: string
   communityName: string
   title: string
   weeklyTasks: string
@@ -41,16 +41,13 @@ export default function CommunityTasksPage() {
     reminderDate: "",
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-
-    if (editingTask) {
-      updateCommunityTask(editingTask.id, formData)
-    } else {
-      addCommunityTask(formData)
-    }
-
-    resetForm()
+    try {
+      if (editingTask) await updateCommunityTask(editingTask.id, formData)
+      else await addCommunityTask(formData)
+      resetForm()
+    } catch { /* The shared cloud-error banner explains the failure. */ }
   }
 
   const resetForm = () => {
@@ -77,8 +74,9 @@ export default function CommunityTasksPage() {
     setIsDialogOpen(true)
   }
 
-  const handleDelete = (id: number) => {
-    deleteCommunityTask(id)
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Bu topluluk görevini kalıcı olarak silmek istiyor musun?")) return
+    try { await deleteCommunityTask(id) } catch { /* The shared cloud-error banner explains the failure. */ }
   }
 
   return (

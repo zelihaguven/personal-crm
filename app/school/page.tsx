@@ -22,7 +22,7 @@ import { Plus, Edit, Trash2, Calendar } from "lucide-react"
 import { useData } from "@/contexts/data-context"
 
 interface Course {
-  id: number
+  id: string
   courseName: string
   instructor: string
   resource: string
@@ -47,16 +47,13 @@ export default function SchoolPage() {
     finalDate: "",
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-
-    if (editingCourse) {
-      updateCourse(editingCourse.id, formData)
-    } else {
-      addCourse(formData)
-    }
-
-    resetForm()
+    try {
+      if (editingCourse) await updateCourse(editingCourse.id, formData)
+      else await addCourse(formData)
+      resetForm()
+    } catch { /* The shared cloud-error banner explains the failure. */ }
   }
 
   const resetForm = () => {
@@ -85,11 +82,13 @@ export default function SchoolPage() {
     setIsDialogOpen(true)
   }
 
-  const handleDelete = (id: number) => {
-    deleteCourse(id)
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Bu ders kaydını kalıcı olarak silmek istiyor musun?")) return
+    try { await deleteCourse(id) } catch { /* The shared cloud-error banner explains the failure. */ }
   }
 
   const isExamSoon = (examDate: string) => {
+    if (!examDate) return false
     const today = new Date()
     const exam = new Date(examDate)
     const diffTime = exam.getTime() - today.getTime()
@@ -160,7 +159,6 @@ export default function SchoolPage() {
                     type="date"
                     value={formData.midtermDate}
                     onChange={(e) => setFormData({ ...formData, midtermDate: e.target.value })}
-                    required
                   />
                 </div>
                 <div>
@@ -170,7 +168,6 @@ export default function SchoolPage() {
                     type="date"
                     value={formData.finalDate}
                     onChange={(e) => setFormData({ ...formData, finalDate: e.target.value })}
-                    required
                   />
                 </div>
                 <div className="flex gap-2">
@@ -213,7 +210,7 @@ export default function SchoolPage() {
                     <TableCell className="max-w-xs truncate">{course.description}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        {new Date(course.midtermDate).toLocaleDateString("tr-TR")}
+                        {course.midtermDate ? new Date(course.midtermDate).toLocaleDateString("tr-TR") : "—"}
                         {isExamSoon(course.midtermDate) && (
                           <Badge variant="destructive" className="text-xs">
                             <Calendar className="h-3 w-3 mr-1" />
@@ -224,7 +221,7 @@ export default function SchoolPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        {new Date(course.finalDate).toLocaleDateString("tr-TR")}
+                        {course.finalDate ? new Date(course.finalDate).toLocaleDateString("tr-TR") : "—"}
                         {isExamSoon(course.finalDate) && (
                           <Badge variant="destructive" className="text-xs">
                             <Calendar className="h-3 w-3 mr-1" />
